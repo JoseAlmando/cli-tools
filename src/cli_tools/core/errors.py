@@ -31,6 +31,9 @@ class HttpError(ToolError):
         self.headers = headers or {}
 
 
+MESSAGE_KEYS = ("_error_message", "detail", "message", "error_description", "error")
+
+
 def error_detail(body):
     """Always returns text, whatever shape the response has."""
     try:
@@ -38,7 +41,7 @@ def error_detail(body):
     except (ValueError, TypeError):
         return " ".join(str(body).split())[:200]
     if isinstance(data, dict):
-        for key in ("_error_message", "detail", "message", "error_description", "error"):
+        for key in MESSAGE_KEYS:
             if data.get(key):
                 data = data[key]
                 break

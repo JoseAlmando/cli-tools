@@ -36,8 +36,7 @@ def _form_post(url, fields, cacert):
     req = urllib.request.Request(url, data=urllib.parse.urlencode(fields).encode("ascii"), method="POST")
     req.add_header("Content-Type", "application/x-www-form-urlencoded")
     req.add_header("Accept", "application/json")
-    _, raw, _ = http.send(req, cacert)
-    data = http.parse_json(raw, "Talking to GitHub")
+    data = http.token_json(lambda: http.send(req, cacert), "Talking to GitHub")
     if not isinstance(data, dict):
         raise ToolError("Unexpected answer from GitHub")
     return data

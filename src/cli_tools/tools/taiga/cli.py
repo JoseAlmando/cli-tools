@@ -22,10 +22,9 @@ def cmd_login(t, args):
         password = getpass.getpass(output.err.cyan("Password: "))
     body = json.dumps({"type": "normal", "username": user, "password": password})
     try:
-        _, raw, _ = t.request("POST", "auth", body)
+        data = http.token_json(lambda: t.request("POST", "auth", body), "Logging in")
     except HttpError as e:
         raise ToolError(f"Login failed: {error_detail(e.body)}") from None
-    data = http.parse_json(raw, "Logging in")
     t.save_credentials(data)
     info(output.err.green("✓ ") + f"Logged in to {t.url} as {output.err.bold(data.get('username', user))}")
 
