@@ -86,8 +86,8 @@ def browser_login(g, source, timeout, open_browser):
     if "code" not in result:
         raise ToolError("Gitea rejected the login: " + result.get("error_description", result.get("error", "?")))
     try:
-        _, raw, _ = g.token_request({"grant_type": "authorization_code", "code": result["code"],
-                                     "redirect_uri": redirect_uri, "client_id": g.client_id, "code_verifier": verifier})
+        fields = {"grant_type": "authorization_code", "code": result["code"], "redirect_uri": redirect_uri,
+                  "client_id": g.client_id, "code_verifier": verifier}
+        return http.token_json(lambda: g.token_request(fields), "Logging in")
     except HttpError as e:
         raise ToolError(f"Could not get the token: {error_detail(e.body)}") from None
-    return http.parse_json(raw, "Logging in")

@@ -80,13 +80,13 @@ class Gitea:
             return False
         client_id = creds.get("client_id") or self.client_id
         try:
-            _, raw, _ = self.token_request({"grant_type": "refresh_token", "refresh_token": creds["refresh_token"],
-                                            "client_id": client_id})
+            fields = {"grant_type": "refresh_token", "refresh_token": creds["refresh_token"], "client_id": client_id}
+            tokens = http.token_json(lambda: self.token_request(fields), "Renewing the token")
         except HttpError as e:
             if e.status in (400, 401, 403):
                 return False
             raise
-        self.save_credentials(http.parse_json(raw, "Renewing the token"), creds["refresh_token"], client_id)
+        self.save_credentials(tokens, creds["refresh_token"], client_id)
         return True
 
     def fresh_credentials(self):

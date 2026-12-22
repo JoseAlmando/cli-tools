@@ -50,12 +50,14 @@ class Taiga:
         if not creds.get("refresh"):
             return False
         try:
-            _, raw, _ = self.request("POST", "auth/refresh", json.dumps({"refresh": creds["refresh"]}))
+            tokens = http.token_json(
+                lambda: self.request("POST", "auth/refresh", json.dumps({"refresh": creds["refresh"]})),
+                "Renewing the token")
         except HttpError as e:
             if e.status in (400, 401, 403):
                 return False
             raise
-        self.save_credentials(http.parse_json(raw, "Renewing the token"), creds["refresh"])
+        self.save_credentials(tokens, creds["refresh"])
         return True
 
     def call(self, method, path, body):

@@ -9,7 +9,7 @@ import urllib.request
 from pathlib import Path
 
 from cli_tools.core.credentials import read_json_file
-from cli_tools.core.errors import HttpError, ToolError, error_detail
+from cli_tools.core.errors import MESSAGE_KEYS, HttpError, ToolError, error_detail
 
 
 def validate_base_url(url, var):
@@ -110,3 +110,34 @@ def parse_json(raw, what):
         return json.loads(raw)
     except ValueError:
         raise ToolError(f"{what}: the server did not return JSON ({error_detail(raw)})") from None
+
+
+def token_json(ask, what):
+    """The JSON of a login or a renewal, which ask() sends. Its answer may hold a token, and errors end up in terminals
+    and logs, so here they never quote it: of a refusal, only the texts meant for people are kept."""
+    try:
+        _, raw, _ = ask()
+    except HttpError as e:
+        raise HttpError(e.status, _reasons(e)) from None
+    try:
+        return json.loads(raw)
+    except ValueError:
+        raise ToolError(f"{what}: the server did not return JSON") from None
+
+
+def _reasons(refusal):
+    try:
+        data = json.loads(refusal.body)
+    except ValueError:
+        data = None
+    reasons = {}
+    for key, value in data.items() if isinstance(data, dict) else ():
+        if isinstance(value, list) and key in (*MESSAGE_KEYS, "username", "email", "non_field_errors"):
+            value = [text for text in value if isinstance(text, str) and text]
+        elif key not in MESSAGE_KEYS or not isinstance(value, str):
+            continue
+        if value:
+            reasons[key] = value
+    if reasons:
+        return json.dumps(reasons, ensure_ascii=False)
+    return f"the answer to status {refusal.status} is not shown: it may hold a token"
